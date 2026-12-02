@@ -52,3 +52,12 @@ act=$(augmatch -q -m "dir['/not_there']" /etc/exports)
 ret=$?
 assert_eq '' "$act" "t7: expected no output"
 assert_eq 1 $ret "t7: expected exit code 1 but got $ret"
+
+# matches that are the file node itself or lie outside of it
+exp=$(augmatch /etc/exports)
+act=$(augmatch -m '*/..' /etc/exports)
+assert_eq "$exp" "$act" "t8: expected the whole file"
+
+act=$(augmatch -m '*/../..' /etc/exports | head -n 1)
+exp="/files/etc/exports/dir[1] = /local"
+assert_eq "$exp" "$act" "t9: expected '$exp'"
