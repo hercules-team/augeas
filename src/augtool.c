@@ -151,7 +151,7 @@ static char *readline_path_generator(const char *text, int state) {
             }
 
             /* strip off context if the user didn't give it */
-            if (ctx != NULL) {
+            if (ctx != NULL && STREQLEN(child, ctx, strlen(ctx))) {
                 int ctxidx = strlen(ctx);
                 if (child[ctxidx] == SEP)
                     ctxidx++;

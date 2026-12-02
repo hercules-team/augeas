@@ -267,11 +267,23 @@ static int print(struct augeas *aug, const char *path, const char *match) {
      * this way, since the prefix we need to print for each entry in
      * MATCH_VAR is different for each entry. */
     int count = aug_ns_count(aug, match_var);
+    size_t path_len = strlen(path);
     for (int i=0; i < count; i++) {
         cleanup(freep) char *prefix = NULL;
+        const char *rel;
         aug_ns_path(aug, match_var, i, &prefix);
         aug_defvar(aug, nodes[0].var, prefix);
-        print_tree(aug, 0, prefix + strlen(path) + 1, nodes);
+        /* The match can be the file node itself, or lie outside of it
+         * when it uses the parent axis; only strip PATH from PREFIX if
+         * PREFIX is PATH or below it */
+        rel = prefix;
+        if (strncmp(prefix, path, path_len) == 0) {
+            if (prefix[path_len] == '\0')
+                rel = prefix + path_len;
+            else if (prefix[path_len] == '/')
+                rel = prefix + path_len + 1;
+        }
+        print_tree(aug, 0, rel, nodes);
     }
     for (int i=0; i < max_nodes; i++) {
         free(nodes[i].var);
