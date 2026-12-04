@@ -1290,7 +1290,7 @@ static int format_union_atype(struct lens *l, char **buf, uint indent) {
                 p += indent+2;
             }
             p = stpcpy(p, "| ");
-        } else {
+        } else if (strlen(t) >= 2) {
             /* Skip additional indent */
             t += 2;
         }

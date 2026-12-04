@@ -10,3 +10,10 @@ module Pass_format_atype =
 
 let l = [label "l"]|del /x/ "x"
 let _ = lens_format_atype l
+
+(* format_union_atype also skipped two characters of the first alternative
+   without checking that it has them, so a union whose first alternative is
+   a primitive lens (empty atype) read past the end of that string
+*)
+let m = del /x/ "x"|[label "m"]
+let _ = lens_format_atype m
