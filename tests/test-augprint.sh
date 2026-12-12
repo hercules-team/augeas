@@ -39,3 +39,12 @@ for test_file in /etc/squid/squid.conf /etc/pam.d/system-auth ; do
 	diff -bu -B $test_augprint_files/$test_file $AUGEAS_ROOT/$test_file || exit 1
 done
 
+# ------------- /etc/wgetrc ------------
+# Numeric keys that do not come from a seq lens are labels, not positions
+output=$AUGEAS_ROOT/etc.wgetrc.augprint
+AUGEAS_ROOT=$test_augprint_files augprint /etc/wgetrc > $output || exit 1
+grep -q -F "set /files/etc/wgetrc/0 'zero'" $output || exit 1
+augtool --load-file=/etc/wgetrc -f $output --autosave 1>/dev/null
+# Check that file is unchanged
+diff -bu -B $test_augprint_files/etc/wgetrc $AUGEAS_ROOT/etc/wgetrc || exit 1
+
