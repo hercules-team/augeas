@@ -509,6 +509,15 @@ test set-escaped-path-bracket 2
 prints
   /white\ space/\[section = "value"
 
+# A node labelled '*' must be addressable; an unescaped '*' is the
+# wildcard and would select the sibling, too
+test set-escaped-path-star 3
+  set /star/\* one
+  set /star/other two
+  print /star/\*
+prints
+  /star/\* = "one"
+
 test set-squote-escaped-bracket 2
   set '/augeas/\[section' value
   print '/augeas/\[section'

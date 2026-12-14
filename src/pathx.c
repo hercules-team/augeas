@@ -1935,6 +1935,11 @@ static void push_new_binary_op(enum binary_op op, struct state *state) {
     push_expr(expr, state);
 }
 
+/* Escape IN so that the result, used as a step in a path expression, only
+ * matches a node whose label is exactly IN. Besides the characters that
+ * terminate a name, '*' has to be escaped, too: parse_step consumes it as
+ * the wildcard before parse_name ever runs, so an unescaped name of '*'
+ * selects every child instead of the one labelled '*'. */
 int pathx_escape_name(const char *in, char **out) {
     const char *p;
     int num_to_escape = 0;
@@ -1943,7 +1948,8 @@ int pathx_escape_name(const char *in, char **out) {
     *out = NULL;
 
     for (p = in; *p; p++) {
-        if (strchr(name_follow, *p) || isspace((unsigned char) *p) || *p == '\\')
+        if (strchr(name_follow, *p) || *p == '*'
+            || isspace((unsigned char) *p) || *p == '\\')
             num_to_escape += 1;
     }
 
@@ -1954,7 +1960,8 @@ int pathx_escape_name(const char *in, char **out) {
         return -1;
 
     for (p = in, s = *out; *p; p++) {
-        if (strchr(name_follow, *p) || isspace((unsigned char) *p) || *p == '\\')
+        if (strchr(name_follow, *p) || *p == '*'
+            || isspace((unsigned char) *p) || *p == '\\')
             *s++ = '\\';
         *s++ = *p;
     }

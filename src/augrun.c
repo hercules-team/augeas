@@ -141,8 +141,9 @@ static char *nexttoken(struct command *cmd, char **line, bool path) {
                 case '(':
                 case ')':
                 case '!':
-                case ',':  /* pass them literally;
-                            * see 'name_follow' in pathx.c */
+                case ',':
+                case '*':  /* pass them literally; see 'name_follow' and
+                            * pathx_escape_name in pathx.c */
                     nescaped = 2;
                     break;
                 case 't':  /* insert tab */
