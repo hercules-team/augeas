@@ -2046,7 +2046,7 @@ int aug_preview(struct augeas *aug, const char *path, char **out) {
     result = 0;
 
  error:
-    free(p);
+    free_pathx(p);
     free(file_path);
     free(lens_path);
     free(source_filename);

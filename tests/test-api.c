@@ -930,12 +930,20 @@ static void testAugPreview(CuTest *tc) {
     r = aug_load_file(aug, "/etc/hosts");
     CuAssertIntEquals(tc, 0, r);
 
-    r = aug_preview(aug, "/files/etc/hosts/1", &s);
-    CuAssertIntEquals(tc, 0, r);
-    CuAssertStrEquals(tc, hosts_txt, s);
+    /* Exercise repeated previews on the same handle under a leak checker. */
+    for (int i = 0; i < 32; i++) {
+        r = aug_preview(aug, "/files/etc/hosts/1", &s);
+        CuAssertIntEquals(tc, 0, r);
+        CuAssertStrEquals(tc, hosts_txt, s);
+        free(s);
+
+        r = aug_preview(aug, "/files/etc/hosts/no-such-preview-node", &s);
+        CuAssertIntEquals(tc, -1, r);
+        CuAssertIntEquals(tc, AUG_ENOMATCH, aug_error(aug));
+        CuAssertPtrEquals(tc, NULL, s);
+    }
 
     free(hosts_txt);
-    free(s);
     aug_close(aug);
 }
 
