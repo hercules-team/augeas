@@ -666,8 +666,8 @@ static void testTextRetrieve(CuTest *tc) {
 }
 
 static void testAugEscape(CuTest *tc) {
-    static const char *const in  = "a/[]b|=c()!, \td";
-    static const char *const exp = "a\\/\\[\\]b\\|\\=c\\(\\)\\!\\,\\ \\\td";
+    static const char *const in  = "a/[]b|=c()!, \td*e";
+    static const char *const exp = "a\\/\\[\\]b\\|\\=c\\(\\)\\!\\,\\ \\\td\\*e";
     char *out;
     struct augeas *aug;
     int r;
