@@ -789,7 +789,7 @@ nodeset_as_regexp(struct info *info, struct nodeset *ns, int glob, int nocase) {
     if (used == 0) {
         /* If the nodeset is empty, make sure we produce a regexp
          * that never matches anything */
-        result = make_regexp_unescape(info, "[^\001-\7ff]", nocase);
+        result = make_regexp_unescape(info, "[^\001-\377]", nocase);
     } else {
         if (ALLOC_N(rx, ns->used) < 0)
             goto error;

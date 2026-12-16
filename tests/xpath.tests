@@ -244,6 +244,12 @@ test regexp6 /files/etc/hosts/*[ipaddr =~ regexp(/files/etc/hosts/*/ipaddr, 'i')
      /files/etc/hosts/1
      /files/etc/hosts/2
 
+# The regexp for an empty nodeset must not match single character values
+test regexp-empty-nodeset /files/etc/grub.conf/*[. =~ regexp(/no/such/node)]
+
+test regexp-empty-nodeset-neg /files/etc/grub.conf/timeout[. !~ regexp(/no/such/node)]
+     /files/etc/grub.conf/timeout = 5
+
 test glob1 /files[ 'axxa' =~ glob('a*a') ]
      /files
 
