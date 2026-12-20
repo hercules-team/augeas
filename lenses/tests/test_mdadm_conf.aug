@@ -92,3 +92,14 @@ test Mdadm_conf.lns get conf =
         { "path" = "pci-0000:04:00.0-scsi-[01]*" }
         { "action" = "include" }
     }
+
+test Mdadm_conf.lns get "DEVICES partitions containers\n" =
+    { "device"
+        { "partitions" }
+        { "containers" }
+    }
+
+test Mdadm_conf.lns get "dEvIcEs /dev/sd*\n" =
+    { "device"
+        { "name" = "/dev/sd*" }
+    }

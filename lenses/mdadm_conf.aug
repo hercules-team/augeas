@@ -68,7 +68,7 @@ let simplevalue (r:regexp) (lc:string) (uc:string) =
  * DEVICES
  ******************************************************************************)
 
-let dev_re = /dev(i(ce?)?)?/i
+let dev_re = /dev(i(c(es?)?)?)?/i
 
 let dev_containers_re = /containers/i
 let dev_partitions_re = /partitions/i
