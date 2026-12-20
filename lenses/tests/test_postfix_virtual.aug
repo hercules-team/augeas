@@ -17,6 +17,7 @@ root    robert.oot@domain.com
 @example.net  root,postmaster
 postmaster  mtaadmin+root=mta1
 some_user  localuser
+@$mydomain  root
 "
 
 (* Test: Postfix_Virtual.lns *)
@@ -47,4 +48,7 @@ test Postfix_Virtual.lns get conf =
   }
   { "pattern" = "some_user"
     { "destination" = "localuser" }
+  }
+  { "pattern" = "@$mydomain"
+    { "destination" = "root" }
   }
