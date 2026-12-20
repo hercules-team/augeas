@@ -281,7 +281,8 @@ static struct path_segment *split_path(struct augeas_path_value *path_value) {
 
 /*
  * str_next_pos() scans a string from (char *)start, and finds the next occurance
- * of the substring '[123]' or '/123/' where 123 is a decimal number
+ * of the substring '[123]' or '/123/' where 123 is a decimal number with no
+ * leading zero - positions run from 1, so '0' is a plain label, not a position
  * (int *)pos is set to the value of 123
  * if [123] is found,
  *   - head_end points to the character '['
@@ -300,19 +301,19 @@ static char *str_next_pos(char *start, char **head_end, unsigned int *pos) {
   unsigned long lpos;
   *pos=UINT_MAX;
   while(*s) {
-    if( *s=='[' && *(s+1) >= '0' && *(s+1) <= '9' ) {
+    if( *s=='[' && *(s+1) >= '1' && *(s+1) <= '9' ) {
         lpos = strtoul(s+1, &endptr, 10);
-        *pos = MIN(lpos, UINT_MAX);
         if ( *endptr == ']' ) {
           /* success */
+          *pos = MIN(lpos, UINT_MAX);
           *head_end = s;
           return(endptr+1);
         }
-    } else if ( *s == '/' && *(s+1) >= '0' && *(s+1) <= '9' ) {
+    } else if ( *s == '/' && *(s+1) >= '1' && *(s+1) <= '9' ) {
         lpos = strtoul(s+1, &endptr, 10);
-        *pos = MIN(lpos, UINT_MAX);
         if ( *endptr == '\0' || *endptr == '/' ) {
           /* success */
+          *pos = MIN(lpos, UINT_MAX);
           *head_end = s+1;
           return(endptr);
         }
@@ -331,7 +332,7 @@ static char *str_simplified_tail(char *tail_orig) {
   /* first work out how much space we will need to allocate */
   tail=tail_orig;
   while(*tail) {
-    if( *tail == '[' && *(tail+1) >= '0' && *(tail+1) <= '9' ) {
+    if( *tail == '[' && *(tail+1) >= '1' && *(tail+1) <= '9' ) {
       /* Look for matching ']' */
       scan = tail;
       scan++;
@@ -341,7 +342,7 @@ static char *str_simplified_tail(char *tail_orig) {
         tail=scan+1;
         continue;
       }
-    } else if ( *tail == '/' && *(tail+1) >= '0' && *(tail+1) <= '9' ) {
+    } else if ( *tail == '/' && *(tail+1) >= '1' && *(tail+1) <= '9' ) {
       /* Look for next '/' or '\0' */
       scan = tail;
       scan++;
@@ -362,7 +363,7 @@ static char *str_simplified_tail(char *tail_orig) {
   from=tail_orig;
   to=simple;
   while(*from) {
-    if( *from == '[' && *(from+1) >= '0' && *(from+1) <= '9' ) {
+    if( *from == '[' && *(from+1) >= '1' && *(from+1) <= '9' ) {
       /* skip over  [123] */
       scan = from;
       scan++;
@@ -372,7 +373,7 @@ static char *str_simplified_tail(char *tail_orig) {
         from=scan+1;
         continue;
       }
-    } else if ( *from == '/' && *(from+1) >= '0' && *(from+1) <= '9' ) {
+    } else if ( *from == '/' && *(from+1) >= '1' && *(from+1) <= '9' ) {
       /* replace /123 with /seq::*  */
       scan = from;
       scan++;
