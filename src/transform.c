@@ -244,10 +244,13 @@ static int filter_generate(struct tree *xfm, const char *root,
             if (! is_excl(e))
                 continue;
 
+            /* An excl without a separator matches the basename only; leave
+               PATH alone so the patterns after it still see the full path */
+            const char *epath = path;
             if (strchr(e->value, SEP) == NULL)
-                path = pathbase(path);
+                epath = pathbase(path);
 
-            r = fnmatch_normalize(e->value, path, fnm_flags);
+            r = fnmatch_normalize(e->value, epath, fnm_flags);
             if (r < 0)
                 goto error;
             else if (r == 0)
