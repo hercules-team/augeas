@@ -612,6 +612,38 @@ static void testLoadTrailingExcl(CuTest *tc) {
     aug_close(aug);
 }
 
+/* Test that an excl pattern with a path is still matched against the full
+ * path when a basename-only excl pattern, as in Util.stdexcl, comes first */
+static void testLoadExclAfterBasenameExcl(CuTest *tc) {
+    augeas *aug = NULL;
+    static const char *const cmds =
+        "set /augeas/context /augeas/load/Shellvars\n"
+        "set lens Shellvars.lns\n"
+        "set incl /etc/sysconfig/network-scripts/ifcfg-lo*\n"
+        "set incl[last()+1] /etc/sysconfig/network-scripts/ifcfg-eth0\n"
+        "set excl *.rpmsave\n"
+        "set excl[last()+1] /etc/sysconfig/network-scripts/ifcfg-lo\n"
+        "load";
+    int r;
+
+    aug = aug_init(root, loadpath, AUG_NO_STDINC|AUG_NO_MODL_AUTOLOAD);
+    CuAssertPtrNotNull(tc, aug);
+
+    r = aug_srun(aug, stderr, cmds);
+    CuAssertIntEquals(tc, 7, r);
+
+    r = aug_match(aug, "/augeas/files/etc/sysconfig/network-scripts/ifcfg-eth0", NULL);
+    CuAssertIntEquals(tc, 1, r);
+
+    r = aug_match(aug, "/augeas/files/etc/sysconfig/network-scripts/ifcfg-lo", NULL);
+    CuAssertIntEquals(tc, 0, r);
+
+    r = aug_match(aug, "/augeas/files/etc/sysconfig/network-scripts/ifcfg-lo.rpmsave", NULL);
+    CuAssertIntEquals(tc, 0, r);
+
+    aug_close(aug);
+}
+
 static void testMultipleXfm(CuTest *tc) {
     augeas *aug = NULL;
     static const char *const cmds =
@@ -674,6 +706,7 @@ int main(void) {
     SUITE_ADD_TEST(suite, testPermsErrorReported);
     SUITE_ADD_TEST(suite, testLoadExclWithRoot);
     SUITE_ADD_TEST(suite, testLoadTrailingExcl);
+    SUITE_ADD_TEST(suite, testLoadExclAfterBasenameExcl);
     SUITE_ADD_TEST(suite, testMultipleXfm);
 
     abs_top_srcdir = getenv("abs_top_srcdir");
