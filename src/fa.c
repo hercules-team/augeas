@@ -1507,6 +1507,20 @@ static int minimize_hopcroft(struct fa *fa) {
     sigma = start_points(fa, &nsigma);
     E(sigma == NULL);
 
+    if (fa->nocase) {
+        /* Uppercase letters are not in the alphabet of a nocase automaton,
+         * and totalize does not add transitions for them either; drop them
+         * from the effective alphabet, since stepping on them below would
+         * not find a state */
+        int n = 0;
+        for (int x = 0; x < nsigma; x++) {
+            if ('A' <= sigma[x] && sigma[x] <= 'Z')
+                continue;
+            sigma[n++] = sigma[x];
+        }
+        nsigma = n;
+    }
+
     /* initialize data structures */
 
     /* An ss->used x nsigma matrix of lists of states */
