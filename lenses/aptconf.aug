@@ -57,12 +57,34 @@ let comment = comment_simple | comment_multi
  *************************************************************************)
 
 (* View: name_re
-   Regex for entry names *)
-let name_re = /[A-Za-z][A-Za-z-]*/
+   Regex for entry names. Besides letters and dashes, they can hold
+   digits and dots, e.g. in <Acquire::ForceIPv4> or in the host name in
+   <Acquire::http::Proxy::deb.debian.org> *)
+let name_re = /[A-Za-z0-9_][A-Za-z0-9_.+-]*/
 
 (* View: name_re_colons
    Regex for entry names with colons *)
-let name_re_colons = /[A-Za-z][A-Za-z:-]*/
+let name_re_colons = /[A-Za-z0-9_][A-Za-z0-9_.:+-]*/
+
+(* View: word_re
+   A value that apt also takes without double quotes. It must not have
+   spaces, or anything that starts a comment *)
+let word_re = /([^" \t\n;{}#\/]|\/[^" \t\n;{}#\/*])+\/?/
+
+(* View: word
+   A value for which the double quotes are optional *)
+let word = Quote.do_dquote_opt (store word_re) . del /([ \t]*;)?/ ";"
+
+(* View: quoted
+   A value that needs the double quotes *)
+let quoted = Quote.do_dquote (store (/[^"\n]+/ - word_re))
+           . del /([ \t]*;)?/ ";"
+
+(* View: empty_value
+   An empty value. The quotes are part of the value in the tree, since an
+   empty string can not be told apart from no value at all, which is what
+   the empty group in <APT::Foo { }> has *)
+let empty_value = store "\"\"" . del /([ \t]*;)?/ ";"
 
 
 (* View: entry
@@ -97,14 +119,16 @@ let name_re_colons = /[A-Za-z][A-Za-z:-]*/
      (see unit tests)
  *)
 let rec entry_noeol =
- let value =
+ let elem_value =
     Util.del_str "\"" . store /[^"\n]+/
                       . del /";?/ "\";" in
  let opt_eol = del /[ \t\n]*/ "\n" in
  let long_eol = del /[ \t]*\n+/ "\n" in
- let list_elem = [ opt_eol . label "@elem" . value ] in
+ let list_elem = [ opt_eol . label "@elem" . elem_value ] in
  let eol_comment = del /([ \t\n]*\n)?/ "" . comment in
-     [ key name_re . Sep.space . value ]
+     [ key name_re . Sep.space . word ]
+   | [ key name_re . Sep.space . quoted ]
+   | [ key name_re . Sep.space . empty_value ]
    | [ key name_re . del /[ \t\n]*\{/ " {" .
          ( (opt_eol . entry_noeol) |
            list_elem |
@@ -112,6 +136,8 @@ let rec entry_noeol =
            )* .
          del /[ \t\n]*\};?/ "\n};" ]
    | [ key name_re . Util.del_str "::" . entry_noeol ]
+   | [ key name_re . Util.del_str "::" .
+         [ label "@elem" . Sep.space . elem_value ] ]
 
 let entry = indent . entry_noeol . eol
 

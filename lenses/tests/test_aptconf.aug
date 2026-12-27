@@ -179,3 +179,78 @@ Unattended-Upgrade::Package-Blacklist {
 
   (* Accept empty hash comments *)
   test AptConf.lns get "# \n" = { }
+
+  (* Test names with digits and dots *)
+  test AptConf.entry get "Acquire::ForceIPv4 \"true\";\n" =
+     { "Acquire" { "ForceIPv4" = "true" } }
+
+  test AptConf.entry get "Acquire::http::Proxy::deb.debian.org \"DIRECT\";\n" =
+     { "Acquire" { "http" { "Proxy" { "deb.debian.org" = "DIRECT" } } } }
+
+  test AptConf.clear get "#clear Acquire::ForceIPv4\n" =
+     { "#clear" { "name" = "Acquire::ForceIPv4" } }
+
+  (* From 50appstream *)
+  let appstream = "Acquire::IndexTargets {
+    # The YAML metadata files
+    deb::DEP-11  {
+        ShortDescription \"Components-$(NATIVE_ARCHITECTURE)\";
+        KeepCompressed \"true\";
+    };
+};\n"
+
+  test AptConf.lns get appstream =
+     { "Acquire" { "IndexTargets"
+        { "#comment" = "The YAML metadata files" }
+        { "deb" { "DEP-11"
+           { "ShortDescription" = "Components-$(NATIVE_ARCHITECTURE)" }
+           { "KeepCompressed" = "true" } } } } }
+
+  (* Test values without quotes *)
+  test AptConf.entry get "APT::Install-Recommends false;\n" =
+     { "APT" { "Install-Recommends" = "false" } }
+
+  test AptConf.entry get "Dir::Cache /var/cache/apt/ ;\n" =
+     { "Dir" { "Cache" = "/var/cache/apt/" } }
+
+  (* apt takes this for a comment, starting with the // *)
+  test AptConf.entry get "Acquire::http::Proxy http://proxy:3128/;\n" = *
+
+  (* Quotes are only added when the new value needs them *)
+  let unquoted = "APT { Install-Recommends false; Default-Release sid; }\n"
+
+  test AptConf.entry put unquoted
+     after set "/APT/Install-Recommends" "true" =
+     "APT { Install-Recommends true; Default-Release sid; }\n"
+
+  test AptConf.entry put unquoted
+     after set "/APT/Default-Release" "a=stable, n=sid" =
+     "APT { Install-Recommends false; Default-Release \"a=stable, n=sid\"; }\n"
+
+  test AptConf.entry put "Proxy DIRECT;\n"
+     after set "/Proxy" "http://proxy:3128/" =
+     "Proxy \"http://proxy:3128/\";\n"
+
+  (* Test empty values next to an empty group *)
+  let empty_value = "Cache { pkgcache \"\"; srcpkgcache { }; };\n"
+
+  test AptConf.entry get empty_value =
+     { "Cache"
+        { "pkgcache" = "\"\"" }
+        { "srcpkgcache" } }
+
+  test AptConf.entry put empty_value
+     after set "/Cache/srcpkgcache" "\"\"" =
+     "Cache { pkgcache \"\"; srcpkgcache \"\"; };\n"
+
+  test AptConf.entry put empty_value
+     after set "/Cache/pkgcache" "pkgcache.bin" =
+     "Cache { pkgcache \"pkgcache.bin\"; srcpkgcache { }; };\n"
+
+  (* Test adding to a list *)
+  let list_append = "APT::Architectures:: \"amd64\";
+APT::Architectures:: \"i386\";\n"
+
+  test AptConf.lns get list_append =
+     { "APT" { "Architectures" { "@elem" = "amd64" } } }
+     { "APT" { "Architectures" { "@elem" = "i386" } } }
