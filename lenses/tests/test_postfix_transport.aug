@@ -16,6 +16,9 @@ example.com      :[gateway.example.com]
 user.foo@example.com  
     smtp:bar.example:2025
 firstname_lastname@example.com discard:
+gmail.com smtp:[smtp.google.com]:25
+example.org :[relay.example.org]:587
+example.net smtp:[ipv6:2001:db8::1]:25
 .example.com     error:mail for *.example.com is not deliverable
 "
 
@@ -46,6 +49,15 @@ test Postfix_Transport.lns get conf =
   { "pattern" = "firstname_lastname@example.com"
     { "transport" = "discard" }
     { "nexthop" } }
+  { "pattern" = "gmail.com"
+    { "transport" = "smtp" }
+    { "nexthop" = "[smtp.google.com]:25" } }
+  { "pattern" = "example.org"
+    { "transport" }
+    { "nexthop" = "[relay.example.org]:587" } }
+  { "pattern" = "example.net"
+    { "transport" = "smtp" }
+    { "nexthop" = "[ipv6:2001:db8::1]:25" } }
   { "pattern" = ".example.com"
     { "transport" = "error" }
     { "nexthop" = "mail for *.example.com is not deliverable" } }
