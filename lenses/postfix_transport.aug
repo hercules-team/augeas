@@ -32,7 +32,8 @@ let colon = Sep.colon
 
 (* View: nexthop *)
 let nexthop =
-     let host_re = "[" . Rx.word . "]" | /[A-Za-z]([^\n]*[^ \t\n])?/
+     let host_re = "[" . /[A-Za-z0-9_.:-]+/ . "]" . (":" . Rx.integer)?
+                 | /[A-Za-z]([^\n]*[^ \t\n])?/
   in [ label "nexthop" . (store host_re)? ]
 
 (* View: transport *)
