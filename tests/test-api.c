@@ -336,6 +336,30 @@ static void testDefVarBadRegexp(CuTest *tc) {
     aug_close(aug);
 }
 
+/* Check that defnode rejects an expression that does not evaluate to a
+ * nodeset instead of using the value as one */
+static void testDefNodeNoNodeset(CuTest *tc) {
+    int r, created;
+    struct augeas *aug;
+
+    aug = aug_init(root, loadpath, AUG_NO_STDINC|AUG_NO_LOAD);
+    CuAssertPtrNotNull(tc, aug);
+    CuAssertIntEquals(tc, AUG_NOERROR, aug_error(aug));
+
+    r = aug_defnode(aug, "var", "1", "other", &created);
+    CuAssertIntEquals(tc, -1, r);
+    CuAssertIntEquals(tc, AUG_EPATHX, aug_error(aug));
+
+    r = aug_defnode(aug, "var", "'AAAAAAAABBBBBBBB'", "other", &created);
+    CuAssertIntEquals(tc, -1, r);
+    CuAssertIntEquals(tc, AUG_EPATHX, aug_error(aug));
+
+    r = aug_match(aug, "/augeas/variables/*", NULL);
+    CuAssertIntEquals(tc, 0, r);
+
+    aug_close(aug);
+}
+
 static void reset_indexes(uint *a, uint *b, uint *c, uint *d, uint *e, uint *f) {
     *a = 0; *b = 0; *c = 0; *d = 0; *e = 0; *f = 0;
 }
@@ -990,6 +1014,7 @@ int main(void) {
     SUITE_ADD_TEST(suite, testDefNodeExistingMeta);
     SUITE_ADD_TEST(suite, testDefNodeCreateMeta);
     SUITE_ADD_TEST(suite, testDefVarBadRegexp);
+    SUITE_ADD_TEST(suite, testDefNodeNoNodeset);
     SUITE_ADD_TEST(suite, testNodeInfo);
     SUITE_ADD_TEST(suite, testMv);
     SUITE_ADD_TEST(suite, testCp);
