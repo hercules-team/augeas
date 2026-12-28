@@ -923,7 +923,7 @@ int aug_defnode(augeas *aug, const char *name, const char *expr,
     if (created == NULL)
         created = &cr;
 
-    p = pathx_aug_parse(aug, aug->origin, tree_root_ctx(aug), expr, false);
+    p = pathx_aug_parse(aug, aug->origin, tree_root_ctx(aug), expr, true);
     ERR_BAIL(aug);
 
     if (pathx_first(p) == NULL) {
