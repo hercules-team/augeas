@@ -668,6 +668,23 @@ static void testNoCaseComplement(CuTest *tc) {
     fa_free(isect);
 }
 
+static void testNoCaseMinimize(CuTest *tc) {
+    const char *key_s = "keY";
+    struct fa *key = make_good_fa(tc, key_s);
+    struct fa *exp = make_good_fa(tc, key_s);
+    int r;
+
+    fa_nocase(key);
+    fa_nocase(exp);
+
+    /* Minimization used to assume that the automaton is total after
+     * totalize, but totalize leaves out [A-Z] for a nocase automaton, so
+     * the uppercase letters in the effective alphabet had no transition */
+    r = fa_minimize(key);
+    CuAssertIntEquals(tc, 0, r);
+    CuAssertIntEquals(tc, 1, fa_equals(key, exp));
+}
+
 static void free_words(int n, char **words) {
     for (int i=0; i < n; i++) {
         free(words[i]);
@@ -835,6 +852,7 @@ int main(int argc, char **argv) {
         SUITE_ADD_TEST(suite, testNoCase);
         SUITE_ADD_TEST(suite, testExpandNoCase);
         SUITE_ADD_TEST(suite, testNoCaseComplement);
+        SUITE_ADD_TEST(suite, testNoCaseMinimize);
         SUITE_ADD_TEST(suite, testEnumerate);
         SUITE_ADD_TEST(suite, testCharsetSignBit);
         SUITE_ADD_TEST(suite, testLongRegexps);
