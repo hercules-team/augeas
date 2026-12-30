@@ -3472,12 +3472,15 @@ static int parse_int(struct re_parse *parse) {
     size_t used;
     long l;
 
-    /* We need to be careful that strtoul will never access
-     * memory beyond parse->rend
+    /* We need to be careful that strtoul will never access memory beyond
+     * parse->rend. It is guaranteed to stop at the non-digit LIM points to
+     * only if it starts converting at parse->rx; since it also skips
+     * leading whitespace and a sign, anything but a digit there needs the
+     * terminated copy below.
      */
     for (lim = parse->rx; lim < parse->rend && *lim >= '0' && *lim <= '9';
          lim++);
-    if (lim < parse->rend) {
+    if (parse->rx < lim && lim < parse->rend) {
         l = strtoul(parse->rx, &end, 10);
         used = end - parse->rx;
     } else {
