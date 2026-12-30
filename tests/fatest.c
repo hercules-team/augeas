@@ -808,6 +808,41 @@ static void testRepetitionLimit(CuTest *tc) {
     make_fa(tc, "a{1001,}", strlen("a{1001,}"), REG_ESIZE);
 }
 
+/* The counts of a repetition are only in the first LEN characters of the
+ * regexp; a digit behind them is not ours to read. The second half of each
+ * case compiles from an exactly sized buffer, where valgrind sees the read
+ * past the end. */
+static void testRepetitionNoTerminator(CuTest *tc) {
+    /* Cut off where they are, none of these is a repetition anymore */
+    static const struct { const char *rx; size_t len; } cases[] = {
+        { "a{",     2 },
+        { "a{ 2}",  3 },
+        { "a{+2}",  3 },
+        { "a{-2}",  3 },
+        { "a{ 12}", 3 },
+    };
+
+    for (int i=0; i < ARRAY_CARDINALITY(cases); i++) {
+        size_t len = cases[i].len;
+        make_fa(tc, cases[i].rx, len, _REG_ENOSYS);
+
+        char *rx = malloc(len);
+        CuAssertPtrNotNull(tc, rx);
+        memcpy(rx, cases[i].rx, len);
+        struct fa *fa = NULL;
+        int r = fa_compile(rx, len, &fa);
+        if (r == REG_ESPACE)
+            die_oom();
+        CuAssertIntEquals(tc, _REG_ENOSYS, r);
+        CuAssertPtrEquals(tc, NULL, fa);
+        free(rx);
+    }
+
+    /* Counts that end inside the regexp are read as before */
+    make_fa(tc, "a{2}", 3, REG_EBRACE);
+    make_good_fa(tc, "a{2,3}");
+}
+
 int main(int argc, char **argv) {
     if (argc == 1) {
         char *output = NULL;
@@ -840,6 +875,7 @@ int main(int argc, char **argv) {
         SUITE_ADD_TEST(suite, testLongRegexps);
         SUITE_ADD_TEST(suite, testBadRepetition);
         SUITE_ADD_TEST(suite, testRepetitionLimit);
+        SUITE_ADD_TEST(suite, testRepetitionNoTerminator);
 
         CuSuiteRun(suite);
         CuSuiteSummary(suite, &output);
